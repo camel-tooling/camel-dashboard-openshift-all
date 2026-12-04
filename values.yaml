@@ -5,23 +5,30 @@
 camel-monitor-operator:
   enabled: true
   operator:
-    image: quay.io/camel-tooling/camel-monitor-operator:0.2.1
+    image: quay.io/camel-tooling/camel-monitor-operator:1.0.0
+    # The console plugin is deployed by the camel-dashboard-console subchart.
+    # An empty OPENSHIFT_CONSOLE_PLUGIN_IMAGE keeps the operator's built-in
+    # console deployment off (it only activates when the image is non-empty).
+    extraEnv:
+      - name: OPENSHIFT_CONSOLE_PLUGIN_IMAGE
+        value: ""
 
 # Camel Dashboard Console Plugin
 camel-dashboard-console:
   enabled: true
   plugin:
     name: camel-dashboard-console
-    image: quay.io/camel-tooling/camel-dashboard-console:0.5.0
+    image: quay.io/camel-tooling/camel-dashboard-console:1.0.0
 
 # Hawtio Online Console Plugin
+# Disabled: 0.8.0 is not fully compatible with this chart yet
 hawtio-online-console-plugin:
-  enabled: true
+  enabled: false
   plugin:
     image:
       name: quay.io/hawtio/online-console-plugin
-      tag: 0.7.0
+      tag: 0.8.0
   gateway:
     image:
       name: quay.io/hawtio/online-console-plugin-gateway
-      tag: 0.7.0
+      tag: 0.8.0

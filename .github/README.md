@@ -13,13 +13,15 @@
 This is an umbrella Helm chart that deploys the complete Camel Dashboard solution, including:
 - **Camel Monitor Operator**: Manages Camel Monitor instances
 - **Camel Dashboard Console**: OpenShift Console plugin for Camel Dashboard
-- **Hawtio Online Console Plugin**: Management and monitoring console for Java applications
+- **Hawtio Online Console Plugin**: Management and monitoring console for Java applications (disabled in 4.22.0 — version 0.8.0 is not fully compatible yet)
+
+**Note**: The Camel Monitor Operator's built-in console plugin deployment (used with OLM installs) is disabled in this chart. The plugin is deployed by the `camel-dashboard-console` subchart.
 
 ## Prerequisites
 
 - Kubernetes
 - Helm
-- OpenShift 4.19+
+- OpenShift 4.22+
 
 ## Installation
 
@@ -47,20 +49,27 @@ helm install camel-dashboard-openshift-all camel-dashboard/camel-dashboard-opens
 
 ## Upgrading
 
-### Upgrading from 4.21.1 or earlier to 4.21.2
+### Upgrading from 4.21.x or earlier to 4.22.0
 
-**Important**: Helm does not automatically upgrade CRDs during chart upgrades. Version 4.21.2 introduces new CRDs from `camel-monitor-operator` v0.2.1. You must manually apply these CRDs before running `helm upgrade`:
+**Important**: Helm does not automatically upgrade CRDs during chart upgrades. Version 4.22.0 updates the Camel Monitor CRDs to those shipped with `camel-monitor-operator` v1.0.0, where `healthPort` and `metricsPort` in the resource status changed from integer to string. Status written by earlier versions contains integers and prevents the new operator from watching existing `CamelMonitor` resources, so it must be reset before upgrading. You must manually apply these CRDs and reset the status before running `helm upgrade`:
 
 ```bash
 # Update your Helm repository
 helm repo update
 
-# Apply the new CRDs manually (from camel-monitor-operator v0.2.1)
-kubectl apply -f https://raw.githubusercontent.com/camel-tooling/camel-monitor-operator/v0.2.1/helm/camel-monitor/crds/camel-monitor-crds.yaml
+# Apply the new CRDs manually (from camel-monitor-operator v1.0.0)
+kubectl apply -f https://raw.githubusercontent.com/camel-tooling/camel-monitor-operator/v1.0.0/helm/camel-monitor/crds/camel-monitor-crds.yaml
+
+# Reset the status written by earlier versions; the operator repopulates it
+kubectl get camelmonitors -A --no-headers -o custom-columns=NS:.metadata.namespace,NAME:.metadata.name | while read -r ns name; do
+  kubectl patch camelmonitor "$name" -n "$ns" --subresource=status --type=merge -p '{"status":{"pods":[]}}'
+done
 
 # Now upgrade the chart
 helm upgrade camel-dashboard-openshift-all camel-dashboard/camel-dashboard-openshift-all -n camel-dashboard
 ```
+
+**Hawtio Online Console Plugin**: version 0.8.0 is disabled in 4.22.0 because it is not fully compatible with this chart. If you installed it with a previous chart version, the upgrade removes the Hawtio plugin and gateway resources from your cluster. It can be re-enabled with `--set hawtio-online-console-plugin.enabled=true`, but this is not supported until compatibility is restored.
 
 ### General Upgrade Procedure
 

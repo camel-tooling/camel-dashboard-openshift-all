@@ -39,8 +39,8 @@ spec:
 
         # Check if hawtio plugin service is reachable
         echo "Checking hawtio plugin service..."
-        SERVICE_NAME="{{ index .Values "hawtio-online-console-plugin" "plugin" "name" | default "hawtio-online-console-plugin" }}"
-        SERVICE_PORT="{{ index .Values "hawtio-online-console-plugin" "plugin" "service" "port" | default 9443 }}"
+        SERVICE_NAME="{{ dig "plugin" "name" "hawtio-online-console-plugin" (index .Values "hawtio-online-console-plugin" | default dict) }}"
+        SERVICE_PORT="{{ dig "plugin" "service" "port" 9443 (index .Values "hawtio-online-console-plugin" | default dict) }}"
 
         if ! curl -k -v --fail --connect-timeout 5 --retry 0 \
           https://${SERVICE_NAME}.{{ .Release.Namespace }}.svc.cluster.local:${SERVICE_PORT} \
@@ -54,7 +54,7 @@ spec:
         echo ""
         echo "Checking hawtio gateway service..."
         GATEWAY_SERVICE="${SERVICE_NAME}-gateway"
-        GATEWAY_PORT="{{ index .Values "hawtio-online-console-plugin" "gateway" "service" "port" | default 8443 }}"
+        GATEWAY_PORT="{{ dig "gateway" "service" "port" 8443 (index .Values "hawtio-online-console-plugin" | default dict) }}"
 
         if ! curl -k -v --fail --connect-timeout 5 --retry 0 \
           https://${GATEWAY_SERVICE}.{{ .Release.Namespace }}.svc.cluster.local:${GATEWAY_PORT} \

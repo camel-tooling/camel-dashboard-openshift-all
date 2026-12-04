@@ -65,9 +65,9 @@ spec:
         echo ""
         echo "Checking Hawtio Console Plugin..."
         TOTAL_COMPONENTS=$((TOTAL_COMPONENTS + 1))
-        SERVICE_NAME="{{ index .Values "hawtio-online-console-plugin" "plugin" "name" | default "hawtio-online-console-plugin" }}"
+        SERVICE_NAME="{{ dig "plugin" "name" "hawtio-online-console-plugin" (index .Values "hawtio-online-console-plugin" | default dict) }}"
         if ! curl -k -v --fail --connect-timeout 5 --retry 0 \
-          https://${SERVICE_NAME}.{{ .Release.Namespace }}.svc.cluster.local:{{ index .Values "hawtio-online-console-plugin" "plugin" "service" "port" | default 9443 }} \
+          https://${SERVICE_NAME}.{{ .Release.Namespace }}.svc.cluster.local:{{ dig "plugin" "service" "port" 9443 (index .Values "hawtio-online-console-plugin" | default dict) }} \
           2>&1 | grep -q "200\|Connected\|SSL"; then
           echo "✗ Hawtio service is not reachable"
         else
